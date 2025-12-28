@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4ade80">
+
+<!-- iOS support -->
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta charset="UTF-8" />
+  <title>Canasta Hand & Foot Scorekeeper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-card: #111827;
+      --accent-blue: #38bdf8;
+      --accent-red: #fb7185;
+      --accent-green: #4ade80;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --border-subtle: #1f2937;
+      --input-bg: #020617;
+      --tab-height: 44px;
+      --transition-ms: 250ms;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #111827, #020617 50%);
+      color: var(--text-main);
+    }
+
+    .app {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 0 0 2.5rem;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    header {
+      text-align: center;
+      padding: 0.9rem 1rem 0.4rem;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      margin: 0.2rem 0;
+    }
+
+    header .subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .pill-row {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 0.4rem;
+      flex-wrap: wrap;
+      padding: 0 0.6rem;
+    }
+
+    .pill {
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .pill span {
+      opacity: 0.8;
+    }
+
+    /* Tabs */
+    .tabs-wrapper {
+      position: relative;
+      padding: 0 0.4rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      height: var(--tab-height);
+      align-items: flex-end;
+      position: relative;
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      font-size: 0.82rem;
+      padding-bottom: 0.4rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      position: relative;
+    }
+
+    .tab.active {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .tab-underline {
+      position: absolute;
+      bottom: 0;
+      height: 3px;
+      background: var(--accent-green);
+      border-radius: 999px;
+      width: 0;
+      transform: translateX(0);
+      transition: transform var(--transition-ms) ease-out, width var(--transition-ms) ease-out;
+    }
+
+    /* Main content area */
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0.9rem 1rem 0.6rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .round-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .round-page {
+      position: absolute;
+      inset: 0;
+      padding-bottom: 0.4rem;
+    }
+
+    .round-page.hidden {
+      display: none;
+    }
+
+    /* Slide animations */
+    .round-page.animate-from-right {
+      animation: slideFromRight var(--transition-ms) ease-out;
+    }
+
+    .round-page.animate-from-left {
+      animation: slideFromLeft var(--transition-ms) ease-out;
+    }
+
+    @keyframes slideFromRight {
+      from { transform: translateX(100%); opacity: 0.1; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes slideFromLeft {
+      from { transform: translateX(-100%); opacity: 0.1; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Round card reused */
+    .round-card {
+      background: radial-gradient(circle at top left, #111827, #020617 60%);
+      border-radius: 1rem;
+      padding: 0.9rem 0.9rem 0.7rem;
+      border: 1px solid rgba(148, 163, 184, 0.09);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.8);
+    }
+
+    .round-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .round-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .meld-pill {
+      font-size: 0.7rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+    }
+
+    .teams-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+    }
+
+    @media (max-width: 480px) {
+      .teams-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .team-card {
+      border-radius: 0.8rem;
+      padding: 0.6rem 0.6rem 0.55rem;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .team-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.2rem;
+    }
+
+    .team-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .team-name.blue {
+      color: var(--accent-blue);
+    }
+
+    .team-name.red {
+      color: var(--accent-red);
+    }
+
+    .team-round-total {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent-green);
+    }
+
+    .field-group {
+      margin-top: 0.15rem;
+    }
+
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.08rem;
+    }
+
+    .field-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .field-label strong {
+      color: var(--text-main);
+    }
+
+    .mini-hint {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .number-input {
+      width: 100%;
+      padding: 0.35rem 0.45rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      -moz-appearance: textfield;
+    }
+
+    .number-input::-webkit-outer-spin-button,
+    .number-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .toggle-row,
+    .exact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.2rem;
+      gap: 0.5rem;
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .toggle-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .toggle {
+      position: relative;
+      width: 2.1rem;
+      height: 1.1rem;
+      border-radius: 999px;
+      background: #020617;
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0.1rem;
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 999px;
+      background: #e5e7eb;
+      transform: translateY(-50%);
+      transition: all 0.18s ease-out;
+    }
+
+    .toggle.on {
+      background: rgba(34, 197, 94, 0.25);
+      border-color: rgba(74, 222, 128, 0.8);
+    }
+
+    .toggle.on .toggle-thumb {
+      left: calc(100% - 0.95rem);
+      background: #bbf7d0;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+    }
+
+    .toggle-text {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      min-width: 1.8rem;
+      text-align: right;
+    }
+
+    .exact-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .exact-badge {
+      font-size: 0.7rem;
+      padding: 0.05rem 0.35rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--text-muted);
+    }
+
+    .stepper-btn {
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: #020617;
+      color: var(--text-main);
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .stepper-btn:active {
+      transform: scale(0.96);
+      background: #020617;
+      border-color: rgba(148, 163, 184, 0.7);
+    }
+
+    .exact-value {
+      min-width: 1.2rem;
+      text-align: center;
+      font-size: 0.8rem;
+    }
+
+    .exact-points {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .divider {
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+      margin: 0.45rem 0 0.3rem;
+    }
+
+    .round-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .round-footer strong {
+      color: var(--accent-green);
+      font-size: 0.8rem;
+    }
+
+    /* Sticky footer */
+    .grand-total-card {
+      position: sticky;
+      bottom: 0;
+      margin-top: auto;
+      padding: 0.65rem 1rem 0.9rem;
+      background: linear-gradient(to top, #020617 0%, rgba(15, 23, 42, 0.98));
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      box-shadow: 0 -16px 30px rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(18px);
+    }
+
+    .grand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.35rem;
+      gap: 0.5rem;
+    }
+
+    .grand-team {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.08rem;
+    }
+
+    .grand-name {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      opacity: 0.9;
+    }
+
+    .grand-name.blue {
+      color: var(--accent-blue);
+    }
+
+    .grand-name.red {
+      color: var(--accent-red);
+    }
+
+    .grand-score {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .leader-pill {
+      font-size: 0.7rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.1);
+      border: 1px solid rgba(74, 222, 128, 0.7);
+      color: #bbf7d0;
+    }
+
+    .reset-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.3rem;
+      gap: 0.5rem;
+    }
+
+    .reset-btn {
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: rgba(127, 29, 29, 0.2);
+      color: #fecaca;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.97);
+      background: rgba(127, 29, 29, 0.35);
+    }
+
+    .hint-text {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-align: right;
+      margin-top: 0.2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Canasta Hand &amp; Foot</h1>
+      <div class="subtitle">Blue vs Red · 4 rounds · Auto‑scoring</div>
+      <div class="pill-row">
+        <div class="pill"><span>60 / 90 / 120 / 150 point melds</span></div>
+        <div class="pill"><span>+100 for leaving first</span></div>
+        <div class="pill"><span>+100 per exact deal (max 3)</span></div>
+      </div>
+    </header>
+
+    <div class="tabs-wrapper">
+      <div class="tabs" id="tabs">
+        <div class="tab" data-round="1">Round 1</div>
+        <div class="tab" data-round="2">Round 2</div>
+        <div class="tab" data-round="3">Round 3</div>
+        <div class="tab" data-round="4">Round 4</div>
+        <div class="tab-underline" id="tabUnderline"></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="round-container" id="roundContainer">
+        <!-- Round pages will be injected here -->
+      </div>
+
+      <div class="grand-total-card">
+        <div class="grand-row">
+          <div class="grand-team">
+            <div class="grand-name blue">Blue Team</div>
+            <div id="blueGrand" class="grand-score">0</div>
+          </div>
+          <div class="grand-team" style="align-items: flex-end; text-align: right;">
+            <div class="grand-name red">Red Team</div>
+            <div id="redGrand" class="grand-score">0</div>
+          </div>
+        </div>
+        <div class="reset-row">
+          <div id="leaderLabel" class="leader-pill" style="display:none;"></div>
+          <button id="resetBtn" class="reset-btn">New game · Reset all</button>
+        </div>
+        <div class="hint-text">Tap tabs or swipe left/right · scores auto‑update</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ----- Config -----
+    const roundsConfig = [
+      { id: 1, meld: 60 },
+      { id: 2, meld: 90 },
+      { id: 3, meld: 120 },
+      { id: 4, meld: 150 },
+    ];
+    const STORAGE_KEY_ACTIVE_ROUND = "canasta_active_round";
+
+    // ----- State -----
+    const state = {};
+    function initState() {
+      roundsConfig.forEach((r) => {
+        state[r.id] = {
+          blue: { basic: 0, card: 0, leftGame: false, exactDeals: 0, total: 0 },
+          red: { basic: 0, card: 0, leftGame: false, exactDeals: 0, total: 0 },
+          leftGameLocked: false,
+        };
+      });
+    }
+    initState();
+
+    // ----- Build round pages -----
+    const roundContainer = document.getElementById("roundContainer");
+
+    function createNumberInput(roundId, teamKey, field) {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.inputMode = "numeric";
+      input.className = "number-input";
+      input.min = "0";
+      input.value = "0";
+
+      input.addEventListener("input", () => {
+        const val = parseInt(input.value, 10);
+        state[roundId][teamKey][field] = isNaN(val) ? 0 : val;
+        recalcRound(roundId);
+      });
+
+      return input;
+    }
+
+    function updateAllLeftGameVisuals(roundId) {
+      const page = document.querySelector(`.round-page[data-round="${roundId}"]`);
+      if (!page) return;
+
+      ["blue", "red"].forEach((teamKey) => {
+        const tState = state[roundId][teamKey];
+        const toggle = page.querySelector(`.toggle[data-team="${teamKey}"]`);
+        const label = page.querySelector(`.toggle-text[data-team="${teamKey}"]`);
+        if (!toggle || !label) return;
+
+        if (tState.leftGame) {
+          toggle.classList.add("on");
+          label.textContent = "+100";
+        } else {
+          toggle.classList.remove("on");
+          label.textContent = "No";
+        }
+      });
+    }
+
+    function createToggle(roundId, teamKey) {
+      const toggle = document.createElement("div");
+      toggle.className = "toggle";
+
+      const thumb = document.createElement("div");
+      thumb.className = "toggle-thumb";
+      toggle.appendChild(thumb);
+
+      const label = document.createElement("div");
+      label.className = "toggle-text";
+      label.textContent = "No";
+
+      toggle.addEventListener("click", () => {
+        const round = state[roundId];
+
+        if (!round.leftGameLocked && !round[teamKey].leftGame) {
+          round[teamKey].leftGame = true;
+          round.leftGameLocked = true;
+        } else if (round[teamKey].leftGame) {
+          round[teamKey].leftGame = false;
+          round.leftGameLocked = false;
+        } else {
+          return;
+        }
+
+        updateAllLeftGameVisuals(roundId);
+        recalcRound(roundId);
+      });
+
+      return { toggle, label };
+    }
+
+    function createExactDealControls(roundId, teamKey) {
+      const container = document.createElement("div");
+      container.className = "exact-controls";
+
+      const badge = document.createElement("div");
+      badge.className = "exact-badge";
+      badge.textContent = "Exact deals";
+
+      const minusBtn = document.createElement("button");
+      minusBtn.type = "button";
+      minusBtn.className = "stepper-btn";
+      minusBtn.textContent = "−";
+
+      const valueEl = document.createElement("div");
+      valueEl.className = "exact-value";
+      valueEl.textContent = "0";
+
+      const plusBtn = document.createElement("button");
+      plusBtn.type = "button";
+      plusBtn.className = "stepper-btn";
+      plusBtn.textContent = "+";
+
+      const pointsEl = document.createElement("div");
+      pointsEl.className = "exact-points";
+      pointsEl.textContent = "+0 pts";
+
+      minusBtn.addEventListener("click", () => {
+        const cur = state[roundId][teamKey].exactDeals;
+        const next = Math.max(0, cur - 1);
+        state[roundId][teamKey].exactDeals = next;
+        valueEl.textContent = String(next);
+        pointsEl.textContent = `+${next * 100} pts`;
+        recalcRound(roundId);
+      });
+
+      plusBtn.addEventListener("click", () => {
+        const cur = state[roundId][teamKey].exactDeals;
+        const next = Math.min(3, cur + 1);
+        state[roundId][teamKey].exactDeals = next;
+        valueEl.textContent = String(next);
+        pointsEl.textContent = `+${next * 100} pts`;
+        recalcRound(roundId);
+      });
+
+      container.appendChild(badge);
+      container.appendChild(minusBtn);
+      container.appendChild(valueEl);
+      container.appendChild(plusBtn);
+      container.appendChild(pointsEl);
+
+      return container;
+    }
+
+    function buildRoundPage(round) {
+      const page = document.createElement("div");
+      page.className = "round-page hidden";
+      page.dataset.round = round.id;
+
+      const card = document.createElement("div");
+      card.className = "round-card";
+      card.dataset.round = round.id;
+
+      const header = document.createElement("div");
+      header.className = "round-header";
+
+      const title = document.createElement("div");
+      title.className = "round-title";
+      title.textContent = `Round ${round.id}`;
+
+      const meld = document.createElement("div");
+      meld.className = "meld-pill";
+      meld.textContent = `${round.meld} points to go down`;
+
+      header.appendChild(title);
+      header.appendChild(meld);
+      card.appendChild(header);
+
+      const teamsRow = document.createElement("div");
+      teamsRow.className = "teams-row";
+
+      ["blue", "red"].forEach((teamKey) => {
+        const teamCard = document.createElement("div");
+        teamCard.className = "team-card";
+
+        const teamHeader = document.createElement("div");
+        teamHeader.className = "team-header";
+
+        const teamName = document.createElement("div");
+        teamName.className = `team-name ${teamKey}`;
+        teamName.textContent = teamKey === "blue" ? "Blue Team" : "Red Team";
+
+        const roundTotal = document.createElement("div");
+        roundTotal.className = "team-round-total";
+        roundTotal.textContent = "0";
+        roundTotal.dataset.roundTotalFor = `${round.id}-${teamKey}`;
+
+        teamHeader.appendChild(teamName);
+        teamHeader.appendChild(roundTotal);
+        teamCard.appendChild(teamHeader);
+
+        // Basic Count
+        const basicGroup = document.createElement("div");
+        basicGroup.className = "field-group";
+
+        const basicLabelRow = document.createElement("div");
+        basicLabelRow.className = "field-label-row";
+
+        const basicLabel = document.createElement("div");
+        basicLabel.className = "field-label";
+        basicLabel.innerHTML = "<strong>Basic count</strong> · melds/sets";
+
+        const basicHint = document.createElement("div");
+        basicHint.className = "mini-hint";
+        basicHint.textContent = "Enter + / − points";
+
+        basicLabelRow.appendChild(basicLabel);
+        basicLabelRow.appendChild(basicHint);
+        basicGroup.appendChild(basicLabelRow);
+
+        const basicInput = createNumberInput(round.id, teamKey, "basic");
+        basicGroup.appendChild(basicInput);
+        teamCard.appendChild(basicGroup);
+
+        // Card Count
+        const cardGroup = document.createElement("div");
+        cardGroup.className = "field-group";
+
+        const cardLabelRow = document.createElement("div");
+        cardLabelRow.className = "field-label-row";
+
+        const cardLabel = document.createElement("div");
+        cardLabel.className = "field-label";
+        cardLabel.innerHTML = "<strong>Card count</strong> · cards in hand";
+
+        const cardHint = document.createElement("div");
+        cardHint.className = "mini-hint";
+        cardHint.textContent = "Usually negative";
+
+        cardLabelRow.appendChild(cardLabel);
+        cardLabelRow.appendChild(cardHint);
+        cardGroup.appendChild(cardLabelRow);
+
+        const cardInput = createNumberInput(round.id, teamKey, "card");
+        cardGroup.appendChild(cardInput);
+        teamCard.appendChild(cardGroup);
+
+        // Left Game toggle
+        const toggleRow = document.createElement("div");
+        toggleRow.className = "toggle-row";
+
+        const toggleWrap = document.createElement("div");
+        toggleWrap.className = "toggle-wrap";
+
+        const toggleLabel = document.createElement("div");
+        toggleLabel.className = "toggle-label";
+        toggleLabel.textContent = "Left game first";
+
+        const { toggle, label } = createToggle(round.id, teamKey);
+        toggle.dataset.team = teamKey;
+        label.dataset.team = teamKey;
+
+        toggleWrap.appendChild(toggle);
+        toggleWrap.appendChild(toggleLabel);
+
+        toggleRow.appendChild(toggleWrap);
+        toggleRow.appendChild(label);
+
+        teamCard.appendChild(toggleRow);
+
+        // Exact deals
+        const exactRow = document.createElement("div");
+        exactRow.className = "exact-row";
+
+        const exactControls = createExactDealControls(round.id, teamKey);
+        exactRow.appendChild(exactControls);
+
+        teamCard.appendChild(exactRow);
+
+        teamsRow.appendChild(teamCard);
+      });
+
+      card.appendChild(teamsRow);
+
+      const divider = document.createElement("div");
+      divider.className = "divider";
+      card.appendChild(divider);
+
+      const footer = document.createElement("div");
+      footer.className = "round-footer";
+
+      const leftInfo = document.createElement("div");
+      leftInfo.textContent = "Round total per team";
+
+      const rightInfo = document.createElement("div");
+      rightInfo.textContent = `Meld: ${round.meld} pts min`;
+
+      footer.appendChild(leftInfo);
+      footer.appendChild(rightInfo);
+      card.appendChild(footer);
+
+      page.appendChild(card);
+      return page;
+    }
+
+    roundsConfig.forEach((round) => {
+      const page = buildRoundPage(round);
+      roundContainer.appendChild(page);
+    });
+
+    // ----- Scoring -----
+    function recalcRound(roundId) {
+      const round = state[roundId];
+
+      ["blue", "red"].forEach((teamKey) => {
+        const t = round[teamKey];
+        const leftBonus = t.leftGame ? 100 : 0;
+        const exactBonus = t.exactDeals * 100;
+        const total = (t.basic || 0) + (t.card || 0) + leftBonus + exactBonus;
+        t.total = total;
+
+        const totalEl = document.querySelector(
+          `[data-round-total-for="${roundId}-${teamKey}"]`
+        );
+        if (totalEl) totalEl.textContent = String(total);
+      });
+
+      recalcGrandTotals();
+    }
+
+    function recalcGrandTotals() {
+      let blueGrand = 0;
+      let redGrand = 0;
+
+      roundsConfig.forEach((r) => {
+        blueGrand += state[r.id].blue.total;
+        redGrand += state[r.id].red.total;
+      });
+
+      const blueEl = document.getElementById("blueGrand");
+      const redEl = document.getElementById("redGrand");
+      const leaderEl = document.getElementById("leaderLabel");
+
+      blueEl.textContent = String(blueGrand);
+      redEl.textContent = String(redGrand);
+
+      if (blueGrand === 0 && redGrand === 0) {
+        leaderEl.style.display = "none";
+        return;
+      }
+
+      if (blueGrand > redGrand) {
+        leaderEl.style.display = "inline-flex";
+        leaderEl.textContent = `Blue leads by ${blueGrand - redGrand}`;
+      } else if (redGrand > blueGrand) {
+        leaderEl.style.display = "inline-flex";
+        leaderEl.textContent = `Red leads by ${redGrand - blueGrand}`;
+      } else {
+        leaderEl.style.display = "inline-flex";
+        leaderEl.textContent = "Tied game";
+      }
+    }
+
+    // ----- Tabs + underline -----
+    const tabsEl = document.getElementById("tabs");
+    const tabNodes = Array.from(tabsEl.querySelectorAll(".tab"));
+    const underline = document.getElementById("tabUnderline");
+    let activeRoundId = 1;
+
+    function setActiveRound(roundId, options = {}) {
+      if (roundId === activeRoundId) return;
+      const prevId = activeRoundId;
+      activeRoundId = roundId;
+
+      // Persist
+      try {
+        localStorage.setItem(STORAGE_KEY_ACTIVE_ROUND, String(roundId));
+      } catch (e) {}
+
+      // Tabs
+      tabNodes.forEach((t) => {
+        const r = parseInt(t.dataset.round, 10);
+        t.classList.toggle("active", r === roundId);
+      });
+      updateUnderline();
+
+      // Pages
+      const newPage = document.querySelector(`.round-page[data-round="${roundId}"]`);
+      const oldPage = document.querySelector(`.round-page[data-round="${prevId}"]`);
+      if (oldPage) {
+        oldPage.classList.add("hidden");
+        oldPage.classList.remove("animate-from-left", "animate-from-right");
+      }
+      if (newPage) {
+        newPage.classList.remove("hidden", "animate-from-left", "animate-from-right");
+        const fromLeft = roundId > prevId;
+        newPage.classList.add(fromLeft ? "animate-from-right" : "animate-from-left");
+      }
+    }
+
+    function updateUnderline() {
+      const activeTab = tabNodes.find(
+        (t) => parseInt(t.dataset.round, 10) === activeRoundId
+      );
+      if (!activeTab) return;
+
+      const rect = activeTab.getBoundingClientRect();
+      const parentRect = tabsEl.getBoundingClientRect();
+      const width = rect.width * 0.7;
+      const center = rect.left + rect.width / 2 - parentRect.left;
+      const left = center - width / 2;
+
+      underline.style.width = `${width}px`;
+      underline.style.transform = `translateX(${left}px)`;
+    }
+
+    tabNodes.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const roundId = parseInt(tab.dataset.round, 10);
+        setActiveRound(roundId);
+      });
+    });
+
+    window.addEventListener("resize", updateUnderline);
+
+    // ----- Swipe handling -----
+    let touchStartX = null;
+    let touchStartY = null;
+    const SWIPE_THRESHOLD = 40;
+    const MAX_VERTICAL_DRIFT = 80;
+
+    function onTouchStart(e) {
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+    }
+
+    function onTouchMove(e) {
+      // we don't need to handle continuous move, just store start
+    }
+
+    function onTouchEnd(e) {
+      if (touchStartX === null || touchStartY === null) return;
+
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+
+      if (Math.abs(dy) > MAX_VERTICAL_DRIFT) {
+        touchStartX = touchStartY = null;
+        return;
+      }
+
+      if (Math.abs(dx) > SWIPE_THRESHOLD) {
+        if (dx < 0) {
+          // swipe left -> next round
+          const idx = roundsConfig.findIndex((r) => r.id === activeRoundId);
+          if (idx < roundsConfig.length - 1) {
+            setActiveRound(roundsConfig[idx + 1].id);
+          }
+        } else {
+          // swipe right -> previous round
+          const idx = roundsConfig.findIndex((r) => r.id === activeRoundId);
+          if (idx > 0) {
+            setActiveRound(roundsConfig[idx - 1].id);
+          }
+        }
+      }
+
+      touchStartX = touchStartY = null;
+    }
+
+    const swipeTarget = document.querySelector(".content");
+    swipeTarget.addEventListener("touchstart", onTouchStart, { passive: true });
+    swipeTarget.addEventListener("touchmove", onTouchMove, { passive: true });
+    swipeTarget.addEventListener("touchend", onTouchEnd);
+
+    // ----- Reset -----
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Start a new game and clear all scores?")) return;
+
+      initState();
+
+      // Reset inputs, toggles, exact deals, totals for all pages
+      roundsConfig.forEach((round) => {
+        const page = document.querySelector(`.round-page[data-round="${round.id}"]`);
+        if (!page) return;
+
+        page.querySelectorAll(".number-input").forEach((input) => {
+          input.value = "0";
+        });
+
+        page.querySelectorAll(".toggle").forEach((t) => {
+          t.classList.remove("on");
+        });
+        page.querySelectorAll(".toggle-text").forEach((label) => {
+          label.textContent = "No";
+        });
+
+        page.querySelectorAll(".exact-value").forEach((v) => {
+          v.textContent = "0";
+        });
+        page.querySelectorAll(".exact-points").forEach((p) => {
+          p.textContent = "+0 pts";
+        });
+
+        page.querySelectorAll("[data-round-total-for]").forEach((totalEl) => {
+          totalEl.textContent = "0";
+        });
+      });
+
+      document.getElementById("blueGrand").textContent = "0";
+      document.getElementById("redGrand").textContent = "0";
+      document.getElementById("leaderLabel").style.display = "none";
+    });
+
+    // ----- Initial load -----
+    function initActiveRound() {
+      let stored = null;
+      try {
+        stored = parseInt(localStorage.getItem(STORAGE_KEY_ACTIVE_ROUND), 10);
+      } catch (e) {}
+      if (!stored || !roundsConfig.some((r) => r.id === stored)) {
+        stored = 1;
+      }
+      activeRoundId = stored;
+
+      // Set initial active UI
+      tabNodes.forEach((t) => {
+        const r = parseInt(t.dataset.round, 10);
+        t.classList.toggle("active", r === activeRoundId);
+      });
+
+      const page = document.querySelector(`.round-page[data-round="${activeRoundId}"]`);
+      if (page) {
+        page.classList.remove("hidden");
+      }
+      // initial underline
+      requestAnimationFrame(updateUnderline);
+    }
+
+    initActiveRound();
+  </script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js");
+  }
+</script>
+</body>
+</html>
